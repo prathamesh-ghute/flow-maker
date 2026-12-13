@@ -44,7 +44,7 @@ export function PropertiesPanel({
 
   if (collapsed) {
     return (
-      <aside className="w-10 shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col items-center py-3">
+      <aside className="hidden md:flex w-10 shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col items-center py-3">
         <button
           type="button"
           onClick={onToggleCollapse}
@@ -58,7 +58,7 @@ export function PropertiesPanel({
   }
 
   return (
-    <aside className="w-72 shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col h-full overflow-hidden">
+    <aside className="absolute md:static inset-y-0 right-0 z-40 w-72 shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col h-full overflow-hidden shadow-2xl md:shadow-none">
       <div className="px-3.5 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <SlidersHorizontal className="w-3.5 h-3.5" />

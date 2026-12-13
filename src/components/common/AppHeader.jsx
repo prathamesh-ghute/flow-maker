@@ -16,14 +16,14 @@ export function AppHeader({ rightActions }) {
   ];
 
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
-      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-8">
-          <Link to="/" className="focus:outline-none">
+    <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-6">
+          <Link to="/" className="focus:outline-none shrink-0">
             <Logo size="sm" />
           </Link>
 
-          <nav className="hidden sm:flex items-center gap-1">
+          <nav className="flex items-center gap-1">
             {navItems.map(({ to, label, icon: Icon }) => {
               const active =
                 to === '/'
@@ -33,21 +33,21 @@ export function AppHeader({ rightActions }) {
                 <Link
                   key={to}
                   to={to}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
                     active
                       ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
-                  {label}
+                  <span>{label}</span>
                 </Link>
               );
             })}
           </nav>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {rightActions}
           <button
             type="button"

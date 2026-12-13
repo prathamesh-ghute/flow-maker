@@ -24,11 +24,11 @@ export const DEFAULT_SETTINGS = {
   },
   editorSettings: {
     defaultEdgeStyle: 'smoothstep',
-    showMiniMap: true,
-    showGrid: true,
+    showMiniMap: false,
+    showGrid: false,
     snapToGrid: false,
     gridSize: 16,
     autoSaveDelay: 800,
-    animatedEdges: false,
+    animatedEdges: true,
   },
 };

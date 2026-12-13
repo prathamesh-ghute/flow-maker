@@ -19,10 +19,12 @@ import {
   FileText,
   GitBranch,
   Hand,
+  Layers,
   Loader2,
   MousePointer2,
   PanelTop,
   Server,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -94,8 +96,12 @@ function EditorCanvas() {
   const theme = useSettingsStore((s) => s.theme);
   const editorSettings = useSettingsStore((s) => s.editorSettings);
 
-  const [leftCollapsed, setLeftCollapsed] = useState(false);
-  const [rightCollapsed, setRightCollapsed] = useState(false);
+  const [leftCollapsed, setLeftCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 768
+  );
+  const [rightCollapsed, setRightCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 1024
+  );
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
@@ -473,7 +479,18 @@ function EditorCanvas() {
         exporting={exporting}
       />
 
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      <div className="flex-1 flex min-h-0 overflow-hidden relative">
+        {/* Mobile Drawer Backdrop */}
+        {(!leftCollapsed || !rightCollapsed) && (
+          <div
+            className="md:hidden absolute inset-0 z-30 bg-slate-950/35 backdrop-blur-[1px]"
+            onClick={() => {
+              setLeftCollapsed(true);
+              setRightCollapsed(true);
+            }}
+          />
+        )}
+
         <NodeLibrarySidebar
           collapsed={leftCollapsed}
           onToggleCollapse={() => setLeftCollapsed((v) => !v)}
@@ -557,8 +574,8 @@ function EditorCanvas() {
             <div
               style={{
                 position: 'fixed',
-                top: contextMenu.y,
-                left: contextMenu.x,
+                top: Math.min(contextMenu.y, window.innerHeight - 160),
+                left: Math.min(contextMenu.x, window.innerWidth - 190),
               }}
               className="z-50 w-44 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1"
               onClick={(e) => e.stopPropagation()}
@@ -666,7 +683,40 @@ function EditorCanvas() {
           )}
 
           {/* Floating Bottom Quick-Action Dock */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm shadow-lg">
+          <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100vw-1rem)] overflow-x-auto flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm shadow-lg">
+            <button
+              type="button"
+              onClick={() => {
+                setRightCollapsed(true);
+                setLeftCollapsed((v) => !v);
+              }}
+              title="Toggle Node Library"
+              className={`md:hidden p-1.5 rounded-lg transition-colors shrink-0 ${
+                !leftCollapsed
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Layers className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLeftCollapsed(true);
+                setRightCollapsed((v) => !v);
+              }}
+              title="Toggle Properties Inspector"
+              className={`md:hidden p-1.5 rounded-lg transition-colors shrink-0 ${
+                !rightCollapsed
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+            </button>
+
+            <div className="md:hidden h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0" />
+
             <button
               type="button"
               onClick={() => setInteractionMode('select')}
@@ -698,46 +748,46 @@ function EditorCanvas() {
               type="button"
               onClick={() => handleAddNodeClick('normal')}
               title="Quick Add Page"
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
             >
               <FileText className="w-3.5 h-3.5 text-slate-500" />
-              <span className="hidden sm:inline">Page</span>
+              <span>Page</span>
             </button>
             <button
               type="button"
               onClick={() => handleAddNodeClick('decision')}
               title="Quick Add Decision"
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
             >
               <GitBranch className="w-3.5 h-3.5 text-amber-600" />
-              <span className="hidden sm:inline">Decision</span>
+              <span>Decision</span>
             </button>
             <button
               type="button"
               onClick={() => handleAddNodeClick('modal')}
               title="Quick Add Modal"
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
             >
               <PanelTop className="w-3.5 h-3.5 text-violet-600" />
-              <span className="hidden sm:inline">Modal</span>
+              <span>Modal</span>
             </button>
             <button
               type="button"
               onClick={() => handleAddNodeClick('api')}
               title="Quick Add API"
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
             >
               <Server className="w-3.5 h-3.5 text-indigo-600" />
-              <span className="hidden sm:inline">API</span>
+              <span>API</span>
             </button>
             <button
               type="button"
               onClick={() => setCustomNodeDialogOpen(true)}
               title="Create Custom Node"
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Custom</span>
+              <span>Custom</span>
             </button>
           </div>
 

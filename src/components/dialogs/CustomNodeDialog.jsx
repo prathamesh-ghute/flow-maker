@@ -118,7 +118,7 @@ export function CustomNodeDialog({ open, onConfirm, onCancel }) {
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Icon
             </label>
-            <div className="grid grid-cols-9 gap-1.5 p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
+            <div className="grid grid-cols-6 sm:grid-cols-9 gap-1.5 p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
               {AVAILABLE_NODE_ICONS.map((iconName) => (
                 <button
                   key={iconName}

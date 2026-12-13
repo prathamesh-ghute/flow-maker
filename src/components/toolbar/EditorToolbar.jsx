@@ -84,7 +84,7 @@ export function EditorToolbar({
   }, []);
 
   return (
-    <header className="h-13 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 flex items-center justify-between gap-2 z-30">
+    <header className="min-h-13 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 z-30">
       {/* Left: Back + Project Name + Save Status */}
       <div className="flex items-center gap-2 min-w-0">
         <Link
@@ -100,14 +100,14 @@ export function EditorToolbar({
           value={projectName}
           onChange={(e) => setProjectMeta({ name: e.target.value })}
           aria-label="Project name"
-          className="text-sm font-semibold bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-950 rounded-md px-2 py-1 text-slate-900 dark:text-slate-100 outline-none max-w-[180px] sm:max-w-[240px] truncate"
+          className="text-sm font-semibold bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-950 rounded-md px-1.5 sm:px-2 py-1 text-slate-900 dark:text-slate-100 outline-none max-w-[105px] sm:max-w-[190px] md:max-w-[240px] truncate"
         />
 
         <button
           type="button"
           onClick={saveNow}
           title={saveError || 'Click to save now (Ctrl+S)'}
-          className={`hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 transition-colors ${
+          className={`inline-flex items-center gap-1 px-1.5 md:px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 transition-colors ${
             saveStatus === 'error'
               ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400'
               : saveStatus === 'saving'
@@ -120,26 +120,26 @@ export function EditorToolbar({
           {saveStatus === 'saving' ? (
             <>
               <Loader2 className="w-3 h-3 animate-spin" />
-              Saving
+              <span>Saving</span>
             </>
           ) : saveStatus === 'error' ? (
             <>
               <AlertCircle className="w-3 h-3" />
-              Save Error
+              <span>Save Error</span>
             </>
           ) : saveStatus === 'unsaved' ? (
-            'Unsaved'
+            <span>Unsaved</span>
           ) : (
             <>
               <Check className="w-3 h-3" />
-              Saved
+              <span>Saved</span>
             </>
           )}
         </button>
       </div>
 
       {/* Center: History, Zoom, Search, Auto Layout */}
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <div className="flex items-center border-r border-slate-200 dark:border-slate-800 pr-1.5 mr-0.5 gap-0.5">
           <button
             type="button"
@@ -161,7 +161,7 @@ export function EditorToolbar({
           </button>
         </div>
 
-        <div className="hidden sm:flex items-center border-r border-slate-200 dark:border-slate-800 pr-1.5 mr-0.5 gap-0.5">
+        <div className="flex items-center border-r border-slate-200 dark:border-slate-800 pr-1.5 mr-0.5 gap-0.5">
           <button
             type="button"
             onClick={onZoomOut}
@@ -196,7 +196,7 @@ export function EditorToolbar({
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Auto Layout</span>
+            <span>Auto Layout</span>
             <ChevronDown className="w-3 h-3 opacity-60" />
           </button>
 
@@ -225,7 +225,7 @@ export function EditorToolbar({
         </div>
 
         {/* Find page on canvas */}
-        <div className="hidden xl:flex items-center relative ml-1">
+        <div className="flex items-center relative ml-1">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
           <input
             type="text"
@@ -235,7 +235,7 @@ export function EditorToolbar({
               if (e.key === 'Enter') onJumpToMatch?.();
             }}
             placeholder="Find page..."
-            className="w-36 pl-7 pr-6 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            className="w-28 sm:w-36 pl-7 pr-6 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           />
           {searchQuery && (
             <button
@@ -263,7 +263,7 @@ export function EditorToolbar({
             ) : (
               <Download className="w-3.5 h-3.5" />
             )}
-            <span className="hidden sm:inline">Export</span>
+            <span>Export</span>
             <ChevronDown className="w-3 h-3 opacity-80" />
           </button>
 
@@ -340,7 +340,66 @@ export function EditorToolbar({
           </button>
 
           {moreOpen && (
-            <div className="absolute right-0 mt-1.5 w-52 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1.5 z-30">
+            <div className="absolute right-0 mt-1.5 w-56 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1.5 z-30">
+              {/* Mobile Search */}
+              <div className="xl:hidden px-2.5 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-800">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        setMoreOpen(false);
+                        onJumpToMatch?.();
+                      }
+                    }}
+                    placeholder="Find page..."
+                    className="w-full pl-7 pr-6 py-1 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 outline-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Mobile Zoom Controls */}
+              <div className="sm:hidden flex items-center justify-around px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={onZoomOut}
+                  className="p-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  title="Zoom Out"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onZoomIn}
+                  className="p-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  title="Zoom In"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onFitView();
+                  }}
+                  className="p-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  title="Fit View"
+                >
+                  <Scan className="w-4 h-4" />
+                </button>
+              </div>
               {[
                 {
                   label: 'Show Grid',
