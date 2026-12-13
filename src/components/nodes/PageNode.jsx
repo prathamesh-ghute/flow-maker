@@ -1,13 +1,21 @@
-import React, { memo } from 'react';
+import React, { memo, useRef, useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { StickyNote } from 'lucide-react';
 import { getColorPreset } from '../../constants/colors';
 import { getNodeDefinition } from '../../constants/nodeTypes';
+import { useEditorStore } from '../../store/editorStore';
 import { NodeIcon } from '../common/NodeIcon';
 
-function PageNodeComponent({ data, selected }) {
+function PageNodeComponent({ id, data, selected }) {
+  const updateNodeData = useEditorStore((s) => s.updateNodeData);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [draftTitle, setDraftTitle] = useState('');
+  const inputRef = useRef(null);
+
   const def = getNodeDefinition(data.nodeKind);
   const color = data.color || def.defaultColor;
+  const iconName = data.customIcon || def.icon;
+  const typeLabel = data.customTypeLabel || def.label;
   const preset = getColorPreset(color);
   const isDimmed = Boolean(data._dimmed);
   const isSearchMatch = Boolean(data._searchMatch);
@@ -28,15 +36,15 @@ function PageNodeComponent({ data, selected }) {
         style={{ backgroundColor: color }}
       />
 
-      {/* Handles */}
+      {/* Handles (all type="source" with ConnectionMode.Loose so dragging from any side points arrow toward the target node) */}
       <Handle
-        type="target"
+        type="source"
         position={Position.Top}
         id="top"
         className="!-top-1.5"
       />
       <Handle
-        type="target"
+        type="source"
         position={Position.Left}
         id="left"
         className="!-left-1.5"
@@ -64,13 +72,13 @@ function PageNodeComponent({ data, selected }) {
               color: color,
             }}
           >
-            <NodeIcon name={def.icon} className="w-4 h-4" />
+            <NodeIcon name={iconName} className="w-4 h-4" />
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate">
-                {def.label}
+                {typeLabel}
               </span>
               {data.notes && (
                 <StickyNote
@@ -79,9 +87,41 @@ function PageNodeComponent({ data, selected }) {
                 />
               )}
             </div>
-            <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate leading-snug">
-              {data.title || def.defaultTitle}
-            </h4>
+            {editingTitle ? (
+              <input
+                ref={inputRef}
+                type="text"
+                autoFocus
+                value={draftTitle}
+                onChange={(e) => setDraftTitle(e.target.value)}
+                onBlur={() => {
+                  setEditingTitle(false);
+                  if (draftTitle.trim() && draftTitle.trim() !== data.title) {
+                    updateNodeData(id, { title: draftTitle.trim() });
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur();
+                  } else if (e.key === 'Escape') {
+                    setEditingTitle(false);
+                  }
+                }}
+                className="nodrag nopan w-full text-sm font-semibold bg-slate-50 dark:bg-slate-800 border border-blue-500 rounded px-1 py-0.5 text-slate-900 dark:text-slate-100 outline-none"
+              />
+            ) : (
+              <h4
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  setDraftTitle(data.title || def.defaultTitle);
+                  setEditingTitle(true);
+                }}
+                title="Double-click to rename"
+                className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate leading-snug cursor-text"
+              >
+                {data.title || def.defaultTitle}
+              </h4>
+            )}
           </div>
         </div>
 

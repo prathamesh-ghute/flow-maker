@@ -178,6 +178,7 @@ export const useEditorStore = create((set, get) => ({
 
   onConnect: (connection) => {
     if (!connection.source || !connection.target) return;
+    if (connection.source === connection.target) return;
     const { edges } = get();
     const duplicate = edges.some(
       (e) =>
@@ -221,6 +222,97 @@ export const useEditorStore = create((set, get) => ({
     });
   },
 
+  onReconnect: (oldEdge, newConnection) => {
+    if (!newConnection.source || !newConnection.target) return;
+    if (newConnection.source === newConnection.target) return;
+    get().pushSnapshot();
+    set({
+      edges: get().edges.map((e) =>
+        e.id === oldEdge.id
+          ? {
+              ...e,
+              source: newConnection.source,
+              target: newConnection.target,
+              sourceHandle: newConnection.sourceHandle || null,
+              targetHandle: newConnection.targetHandle || null,
+            }
+          : e
+      ),
+      isDirty: true,
+      saveStatus: 'unsaved',
+    });
+  },
+
+  addConnectedNode: ({
+    sourceNodeId,
+    sourceHandle,
+    targetHandle = 'top',
+    nodeKind = 'normal',
+    position = { x: 250, y: 150 },
+    overrides = {},
+  }) => {
+    const def = getNodeDefinition(nodeKind);
+    get().pushSnapshot();
+
+    const id = createUniqueId('node');
+    const rfType = nodeKind === 'decision' ? 'decisionNode' : 'pageNode';
+
+    const existingNodes = get().nodes.map((n) => ({ ...n, selected: false }));
+    const newNode = {
+      id,
+      type: rfType,
+      position,
+      selected: true,
+      data: {
+        nodeKind: def.type,
+        title: overrides.title || def.defaultTitle,
+        url: overrides.url !== undefined ? overrides.url : def.defaultUrl,
+        description:
+          overrides.description !== undefined
+            ? overrides.description
+            : def.description,
+        color: overrides.color || def.defaultColor,
+        notes: overrides.notes || '',
+        ...(overrides.customIcon ? { customIcon: overrides.customIcon } : {}),
+        ...(overrides.customTypeLabel
+          ? { customTypeLabel: overrides.customTypeLabel }
+          : {}),
+      },
+    };
+
+    const editorSettings = useSettingsStore.getState().editorSettings;
+    const defaultLabel = getDecisionHandleLabel(sourceHandle);
+    const labelColor =
+      sourceHandle === 'yes' || sourceHandle === 'success'
+        ? '#059669'
+        : sourceHandle === 'no' || sourceHandle === 'failure'
+          ? '#E11D48'
+          : '#64748B';
+
+    const newEdge = {
+      id: createUniqueId('edge'),
+      source: sourceNodeId,
+      target: id,
+      sourceHandle: sourceHandle || null,
+      targetHandle,
+      type: 'flowEdge',
+      animated: Boolean(editorSettings?.animatedEdges),
+      data: {
+        label: defaultLabel,
+        edgeStyle: editorSettings?.defaultEdgeStyle || 'smoothstep',
+        color: labelColor,
+      },
+    };
+
+    set({
+      nodes: [...existingNodes, newNode],
+      edges: [...get().edges, newEdge],
+      isDirty: true,
+      saveStatus: 'unsaved',
+    });
+    return newNode;
+  },
+
   addNode: (nodeKind = 'normal', position = { x: 250, y: 150 }, overrides = {}) => {
     const def = getNodeDefinition(nodeKind);
     get().pushSnapshot();
@@ -244,6 +336,10 @@ export const useEditorStore = create((set, get) => ({
             : def.description,
         color: overrides.color || def.defaultColor,
         notes: overrides.notes || '',
+        ...(overrides.customIcon ? { customIcon: overrides.customIcon } : {}),
+        ...(overrides.customTypeLabel
+          ? { customTypeLabel: overrides.customTypeLabel }
+          : {}),
       },
     };
 
@@ -491,8 +587,10 @@ export const useEditorStore = create((set, get) => ({
 
     set({ saveStatus: 'saving', saveError: null });
     try {
-      const cleanNodes = nodes.map(({ selected, dragging, ...rest }) => rest);
-      const cleanEdges = edges.map(({ selected, ...rest }) => rest);
+      const cleanNodes = nodes.map(
+        ({ selected: _selected, dragging: _dragging, ...rest }) => rest
+      );
+      const cleanEdges = edges.map(({ selected: _selected, ...rest }) => rest);
       await projectRepository.updateProject(projectId, {
         name: projectName,
         description: projectDescription,

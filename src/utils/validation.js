@@ -55,6 +55,12 @@ export function validateProjectImport(raw) {
           typeof n.data?.description === 'string' ? n.data.description : '',
         color: typeof n.data?.color === 'string' ? n.data.color : '#2563EB',
         notes: typeof n.data?.notes === 'string' ? n.data.notes : '',
+        ...(typeof n.data?.customIcon === 'string'
+          ? { customIcon: n.data.customIcon }
+          : {}),
+        ...(typeof n.data?.customTypeLabel === 'string'
+          ? { customTypeLabel: n.data.customTypeLabel }
+          : {}),
       },
     });
   }

@@ -7,8 +7,10 @@ export function exportProjectJSON(project) {
     exportedAt: new Date().toISOString(),
     name: project.name || project.projectName || 'Untitled Architecture',
     description: project.description || project.projectDescription || '',
-    nodes: (project.nodes || []).map(({ selected, dragging, ...rest }) => rest),
-    edges: (project.edges || []).map(({ selected, ...rest }) => rest),
+    nodes: (project.nodes || []).map(
+      ({ selected: _selected, dragging: _dragging, ...rest }) => rest
+    ),
+    edges: (project.edges || []).map(({ selected: _selected, ...rest }) => rest),
     viewport: project.viewport || { x: 0, y: 0, zoom: 1 },
   };
 

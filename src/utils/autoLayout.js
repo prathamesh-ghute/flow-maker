@@ -63,5 +63,37 @@ export function getAutoLayoutedElements(nodes, edges, direction = 'TB') {
     };
   });
 
-  return { nodes: layoutedNodes, edges };
+  const defaultSourceHandle =
+    direction === 'LR'
+      ? 'right'
+      : direction === 'RL'
+        ? 'left'
+        : direction === 'BT'
+          ? 'top'
+          : 'bottom';
+
+  const defaultTargetHandle =
+    direction === 'LR'
+      ? 'left'
+      : direction === 'RL'
+        ? 'right'
+        : direction === 'BT'
+          ? 'bottom'
+          : 'top';
+
+  const layoutedEdges = edges.map((edge) => {
+    const keepDecisionBranch =
+      edge.sourceHandle === 'yes' ||
+      edge.sourceHandle === 'no' ||
+      edge.sourceHandle === 'alt';
+    return {
+      ...edge,
+      sourceHandle: keepDecisionBranch
+        ? edge.sourceHandle
+        : defaultSourceHandle,
+      targetHandle: defaultTargetHandle,
+    };
+  });
+
+  return { nodes: layoutedNodes, edges: layoutedEdges };
 }

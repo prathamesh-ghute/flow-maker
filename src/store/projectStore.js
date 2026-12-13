@@ -4,6 +4,7 @@ import { projectRepository } from '../database/projectRepository';
 export const useProjectStore = create((set, get) => ({
   projects: [],
   customTemplates: [],
+  customNodes: [],
   loading: false,
   error: null,
 
@@ -91,6 +92,28 @@ export const useProjectStore = create((set, get) => ({
     await projectRepository.deleteCustomTemplate(id);
     set({
       customTemplates: get().customTemplates.filter((t) => t.id !== id),
+    });
+  },
+
+  fetchCustomNodes: async () => {
+    try {
+      const customNodes = await projectRepository.getCustomNodes();
+      set({ customNodes });
+    } catch (err) {
+      console.error('Failed to load custom nodes:', err);
+    }
+  },
+
+  saveCustomNode: async (payload) => {
+    const created = await projectRepository.saveCustomNode(payload);
+    set({ customNodes: [created, ...get().customNodes] });
+    return created;
+  },
+
+  deleteCustomNode: async (id) => {
+    await projectRepository.deleteCustomNode(id);
+    set({
+      customNodes: get().customNodes.filter((n) => n.id !== id),
     });
   },
 }));

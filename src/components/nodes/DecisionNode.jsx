@@ -1,8 +1,13 @@
-import React, { memo } from 'react';
+import React, { memo, useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { GitBranch, StickyNote } from 'lucide-react';
+import { useEditorStore } from '../../store/editorStore';
 
-function DecisionNodeComponent({ data, selected }) {
+function DecisionNodeComponent({ id, data, selected }) {
+  const updateNodeData = useEditorStore((s) => s.updateNodeData);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [draftTitle, setDraftTitle] = useState('');
+
   const color = data.color || '#D97706';
   const isDimmed = Boolean(data._dimmed);
   const isSearchMatch = Boolean(data._searchMatch);
@@ -22,9 +27,9 @@ function DecisionNodeComponent({ data, selected }) {
           : { borderColor: color }
       }
     >
-      {/* Target Handle */}
+      {/* Top Handle (type="source" with ConnectionMode.Loose so dragging from any side points arrow toward target) */}
       <Handle
-        type="target"
+        type="source"
         position={Position.Top}
         id="top"
         className="!-top-1.5"
@@ -44,9 +49,40 @@ function DecisionNodeComponent({ data, selected }) {
           )}
         </div>
 
-        <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-          {data.title || 'Decision?'}
-        </h4>
+        {editingTitle ? (
+          <input
+            type="text"
+            autoFocus
+            value={draftTitle}
+            onChange={(e) => setDraftTitle(e.target.value)}
+            onBlur={() => {
+              setEditingTitle(false);
+              if (draftTitle.trim() && draftTitle.trim() !== data.title) {
+                updateNodeData(id, { title: draftTitle.trim() });
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.currentTarget.blur();
+              } else if (e.key === 'Escape') {
+                setEditingTitle(false);
+              }
+            }}
+            className="nodrag nopan w-full text-sm font-semibold text-center bg-slate-50 dark:bg-slate-800 border border-blue-500 rounded px-1 py-0.5 text-slate-900 dark:text-slate-100 outline-none"
+          />
+        ) : (
+          <h4
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              setDraftTitle(data.title || 'Decision?');
+              setEditingTitle(true);
+            }}
+            title="Double-click to rename"
+            className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate cursor-text"
+          >
+            {data.title || 'Decision?'}
+          </h4>
+        )}
 
         {data.description && (
           <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
@@ -85,6 +121,13 @@ function DecisionNodeComponent({ data, selected }) {
         id="alt"
         style={{ backgroundColor: color }}
         className="!-right-1.5"
+      />
+      <Handle
+        type="source"
+        position={Position.Left}
+        id="left"
+        style={{ backgroundColor: color }}
+        className="!-left-1.5"
       />
     </div>
   );

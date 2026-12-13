@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import {
   Background,
   BackgroundVariant,
+  ConnectionLineType,
+  ConnectionMode,
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
@@ -14,9 +16,19 @@ import {
   ArrowLeft,
   Copy,
   Crosshair,
+  FileText,
+  GitBranch,
+  Hand,
   Loader2,
+  MousePointer2,
+  PanelTop,
+  Server,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
+import { NodeIcon } from '../components/common/NodeIcon';
+import { NODE_DEFINITIONS } from '../constants/nodeTypes';
+import { CustomNodeDialog } from '../components/dialogs/CustomNodeDialog';
 import { PromptDialog } from '../components/common/PromptDialog';
 import { FlowEdge } from '../components/edges/FlowEdge';
 import { DecisionNode } from '../components/nodes/DecisionNode';
@@ -68,7 +80,9 @@ function EditorCanvas() {
   const onNodesChange = useEditorStore((s) => s.onNodesChange);
   const onEdgesChange = useEditorStore((s) => s.onEdgesChange);
   const onConnect = useEditorStore((s) => s.onConnect);
+  const onReconnect = useEditorStore((s) => s.onReconnect);
   const addNode = useEditorStore((s) => s.addNode);
+  const addConnectedNode = useEditorStore((s) => s.addConnectedNode);
   const deleteNodes = useEditorStore((s) => s.deleteNodes);
   const setNodesAndEdges = useEditorStore((s) => s.setNodesAndEdges);
   const setViewport = useEditorStore((s) => s.setViewport);
@@ -76,6 +90,7 @@ function EditorCanvas() {
   const highlightConnections = useEditorStore((s) => s.highlightConnections);
 
   const saveCustomTemplate = useProjectStore((s) => s.saveCustomTemplate);
+  const saveCustomNode = useProjectStore((s) => s.saveCustomNode);
   const theme = useSettingsStore((s) => s.theme);
   const editorSettings = useSettingsStore((s) => s.editorSettings);
 
@@ -84,8 +99,12 @@ function EditorCanvas() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
+  const [customNodeDialogOpen, setCustomNodeDialogOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [contextMenu, setContextMenu] = useState(null);
+  const [quickAddMenu, setQuickAddMenu] = useState(null);
+  const [interactionMode, setInteractionMode] = useState('select'); // 'select' | 'pan'
+  const addOffsetRef = useRef(0);
 
   const showToast = useCallback((message, type = 'info') => {
     setToast({ message, type });
@@ -177,18 +196,27 @@ function EditorCanvas() {
   }, [nodes, edges, searchQuery, highlightConnections]);
 
   const handleAddNodeClick = useCallback(
-    (nodeKind) => {
+    (nodeKind, overrides = {}) => {
       const bounds = wrapperRef.current?.getBoundingClientRect();
+      const step = addOffsetRef.current % 6;
+      addOffsetRef.current += 1;
+      const offsetX = (step - 2) * 44;
+      const offsetY = (step - 2) * 34;
+
       const centerPos = bounds
         ? screenToFlowPosition({
-            x: bounds.left + bounds.width / 2 + (Math.random() - 0.5) * 60,
-            y: bounds.top + bounds.height / 2 + (Math.random() - 0.5) * 60,
+            x: bounds.left + bounds.width / 2 + offsetX,
+            y: bounds.top + bounds.height / 2 + offsetY,
           })
-        : { x: 250, y: 150 };
-      addNode(nodeKind, {
-        x: Math.round(centerPos.x - 110),
-        y: Math.round(centerPos.y - 50),
-      });
+        : { x: 250 + offsetX, y: 150 + offsetY };
+      addNode(
+        nodeKind,
+        {
+          x: Math.round(centerPos.x - 110),
+          y: Math.round(centerPos.y - 50),
+        },
+        overrides
+      );
     },
     [addNode, screenToFlowPosition]
   );
@@ -201,12 +229,34 @@ function EditorCanvas() {
   const handleDrop = useCallback(
     (event) => {
       event.preventDefault();
+      const customPayload = event.dataTransfer.getData(
+        'application/flowmap-custom-node'
+      );
       const nodeKind = event.dataTransfer.getData('application/flowmap-node');
-      if (!nodeKind) return;
+      if (!customPayload && !nodeKind) return;
+
       const position = screenToFlowPosition({
         x: event.clientX,
         y: event.clientY,
       });
+
+      if (customPayload) {
+        try {
+          const overrides = JSON.parse(customPayload);
+          addNode(
+            'custom',
+            {
+              x: Math.round(position.x - 110),
+              y: Math.round(position.y - 45),
+            },
+            overrides
+          );
+          return;
+        } catch {
+          // ignore malformed drag payload
+        }
+      }
+
       addNode(nodeKind, {
         x: Math.round(position.x - 110),
         y: Math.round(position.y - 45),
@@ -326,12 +376,52 @@ function EditorCanvas() {
 
   const handleNodeContextMenu = useCallback((event, node) => {
     event.preventDefault();
+    setQuickAddMenu(null);
     setContextMenu({
       node,
       x: event.clientX,
       y: event.clientY,
     });
   }, []);
+
+  const handleConnectEnd = useCallback(
+    (event, connectionState) => {
+      if (connectionState?.isValid || !connectionState?.fromNode) return;
+      const clientX =
+        'changedTouches' in event
+          ? event.changedTouches[0]?.clientX
+          : event.clientX;
+      const clientY =
+        'changedTouches' in event
+          ? event.changedTouches[0]?.clientY
+          : event.clientY;
+      if (clientX == null || clientY == null) return;
+
+      const sourceHandle = connectionState.fromHandle?.id || 'bottom';
+      const targetHandle =
+        sourceHandle === 'right'
+          ? 'left'
+          : sourceHandle === 'left'
+            ? 'right'
+            : sourceHandle === 'top'
+              ? 'bottom'
+              : 'top';
+
+      const flowPos = screenToFlowPosition({ x: clientX, y: clientY });
+      setQuickAddMenu({
+        x: clientX,
+        y: clientY,
+        flowPos: {
+          x: Math.round(flowPos.x - 110),
+          y: Math.round(flowPos.y - 45),
+        },
+        sourceNodeId: connectionState.fromNode.id,
+        sourceHandle,
+        targetHandle,
+      });
+    },
+    [screenToFlowPosition]
+  );
 
   if (loading) {
     return (
@@ -388,13 +478,17 @@ function EditorCanvas() {
           collapsed={leftCollapsed}
           onToggleCollapse={() => setLeftCollapsed((v) => !v)}
           onAddNode={handleAddNodeClick}
+          onOpenCustomNodeDialog={() => setCustomNodeDialogOpen(true)}
         />
 
         {/* Center Canvas */}
         <div
           ref={wrapperRef}
           className="flex-1 relative h-full min-w-0"
-          onClick={() => contextMenu && setContextMenu(null)}
+          onClick={() => {
+            if (contextMenu) setContextMenu(null);
+            if (quickAddMenu) setQuickAddMenu(null);
+          }}
         >
           <ReactFlow
             nodes={displayNodes}
@@ -404,20 +498,33 @@ function EditorCanvas() {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onConnectEnd={handleConnectEnd}
+            onReconnect={onReconnect}
+            edgesReconnectable
             onDragOver={handleDragOver}
             onDrop={handleDrop}
             onNodeContextMenu={handleNodeContextMenu}
             onMoveEnd={(_, vp) => setViewport(vp)}
+            connectionMode={ConnectionMode.Loose}
+            connectionRadius={28}
+            connectionLineType={ConnectionLineType.SmoothStep}
+            connectionLineStyle={{ stroke: '#2563EB', strokeWidth: 2 }}
+            elevateNodesOnSelect
+            elevateEdgesOnSelect
             snapToGrid={editorSettings.snapToGrid}
             snapGrid={[16, 16]}
-            selectionOnDrag
+            selectionOnDrag={interactionMode === 'select'}
             selectionMode={SelectionMode.Partial}
-            panOnDrag={[1, 2]}
+            panOnDrag={interactionMode === 'pan' ? true : [1, 2]}
             panActivationKeyCode="Space"
             deleteKeyCode={null}
             minZoom={0.15}
             maxZoom={2.5}
             fitView={!storedViewport || (storedViewport.x === 0 && storedViewport.y === 0 && storedViewport.zoom === 1)}
+            colorMode={theme === 'dark' ? 'dark' : 'light'}
+            style={{
+              backgroundColor: theme === 'dark' ? '#020617' : '#F8FAFC',
+            }}
             proOptions={{ hideAttribution: true }}
             className="bg-slate-50 dark:bg-slate-950"
           >
@@ -503,10 +610,141 @@ function EditorCanvas() {
             </div>
           )}
 
+          {/* Quick-Add Connected Node Menu (on dragging wire to empty space) */}
+          {quickAddMenu && (
+            <div
+              style={{
+                position: 'fixed',
+                top: Math.min(quickAddMenu.y, window.innerHeight - 280),
+                left: Math.min(quickAddMenu.x, window.innerWidth - 220),
+              }}
+              className="z-50 w-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Add Connected Node
+              </div>
+              <div className="max-h-56 overflow-y-auto py-0.5">
+                {NODE_DEFINITIONS.filter((d) =>
+                  [
+                    'normal',
+                    'login',
+                    'dashboard',
+                    'decision',
+                    'modal',
+                    'api',
+                    'product',
+                    'checkout',
+                    'custom',
+                  ].includes(d.type)
+                ).map((def) => (
+                  <button
+                    key={def.type}
+                    type="button"
+                    onClick={() => {
+                      addConnectedNode({
+                        sourceNodeId: quickAddMenu.sourceNodeId,
+                        sourceHandle: quickAddMenu.sourceHandle,
+                        targetHandle: quickAddMenu.targetHandle,
+                        nodeKind: def.type,
+                        position: quickAddMenu.flowPos,
+                      });
+                      setQuickAddMenu(null);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  >
+                    <NodeIcon
+                      name={def.icon}
+                      className="w-3.5 h-3.5 shrink-0"
+                      style={{ color: def.defaultColor }}
+                    />
+                    <span className="truncate">{def.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Floating Bottom Quick-Action Dock */}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm shadow-lg">
+            <button
+              type="button"
+              onClick={() => setInteractionMode('select')}
+              title="Select & Drag Box"
+              className={`p-1.5 rounded-lg transition-colors ${
+                interactionMode === 'select'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <MousePointer2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setInteractionMode('pan')}
+              title="Pan Canvas (or hold Space)"
+              className={`p-1.5 rounded-lg transition-colors ${
+                interactionMode === 'pan'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Hand className="w-4 h-4" />
+            </button>
+
+            <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1" />
+
+            <button
+              type="button"
+              onClick={() => handleAddNodeClick('normal')}
+              title="Quick Add Page"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <FileText className="w-3.5 h-3.5 text-slate-500" />
+              <span className="hidden sm:inline">Page</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddNodeClick('decision')}
+              title="Quick Add Decision"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <GitBranch className="w-3.5 h-3.5 text-amber-600" />
+              <span className="hidden sm:inline">Decision</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddNodeClick('modal')}
+              title="Quick Add Modal"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <PanelTop className="w-3.5 h-3.5 text-violet-600" />
+              <span className="hidden sm:inline">Modal</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAddNodeClick('api')}
+              title="Quick Add API"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <Server className="w-3.5 h-3.5 text-indigo-600" />
+              <span className="hidden sm:inline">API</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCustomNodeDialogOpen(true)}
+              title="Create Custom Node"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Custom</span>
+            </button>
+          </div>
+
           {/* Toast */}
           {toast && (
             <div
-              className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-lg shadow-lg text-xs font-medium border ${
+              className={`absolute bottom-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-lg shadow-lg text-xs font-medium border ${
                 toast.type === 'error'
                   ? 'bg-rose-600 text-white border-rose-700'
                   : 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
@@ -538,6 +776,43 @@ function EditorCanvas() {
           showToast('Saved as custom template', 'success');
         }}
         onCancel={() => setTemplateDialogOpen(false)}
+      />
+
+      <CustomNodeDialog
+        open={customNodeDialogOpen}
+        onConfirm={async ({
+          title,
+          typeLabel,
+          url,
+          description,
+          icon,
+          color,
+          saveToLibrary,
+        }) => {
+          handleAddNodeClick('custom', {
+            title,
+            url,
+            description,
+            color,
+            customIcon: icon,
+            customTypeLabel: typeLabel,
+          });
+          if (saveToLibrary) {
+            await saveCustomNode({
+              label: title,
+              badgeLabel: typeLabel,
+              icon,
+              defaultUrl: url,
+              description,
+              defaultColor: color,
+            });
+            showToast('Custom node added & saved to library', 'success');
+          } else {
+            showToast('Custom node added to canvas', 'success');
+          }
+          setCustomNodeDialogOpen(false);
+        }}
+        onCancel={() => setCustomNodeDialogOpen(false)}
       />
     </div>
   );

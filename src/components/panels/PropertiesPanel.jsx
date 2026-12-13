@@ -10,6 +10,8 @@ import {
 import { EDGE_COLOR_PRESETS, NODE_COLOR_PRESETS } from '../../constants/colors';
 import { NODE_DEFINITIONS } from '../../constants/nodeTypes';
 import { useEditorStore } from '../../store/editorStore';
+import { AVAILABLE_NODE_ICONS } from '../../constants/icons';
+import { NodeIcon } from '../common/NodeIcon';
 
 export function PropertiesPanel({
   collapsed,
@@ -195,6 +197,36 @@ export function PropertiesPanel({
                 className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30 resize-y"
               />
             </div>
+
+            {singleNode.type !== 'decisionNode' && (
+              <div>
+                <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                  Custom Icon
+                </label>
+                <div className="grid grid-cols-7 gap-1 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 max-h-28 overflow-y-auto">
+                  {AVAILABLE_NODE_ICONS.map((iconName) => {
+                    const active = singleNode.data?.customIcon === iconName;
+                    return (
+                      <button
+                        key={iconName}
+                        type="button"
+                        title={iconName}
+                        onClick={() =>
+                          updateNodeData(singleNode.id, { customIcon: iconName })
+                        }
+                        className={`p-1.5 rounded flex items-center justify-center transition-colors ${
+                          active
+                            ? 'bg-blue-600 text-white'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <NodeIcon name={iconName} className="w-3.5 h-3.5" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
               <button

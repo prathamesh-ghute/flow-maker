@@ -1,4 +1,11 @@
-import { db, DEFAULT_SETTINGS } from './db';
+import { DEFAULT_SETTINGS } from './db';
+
+const STORAGE_KEYS = {
+  PROJECTS: 'flowmap_projects',
+  SETTINGS: 'flowmap_settings',
+  TEMPLATES: 'flowmap_templates',
+  CUSTOM_NODES: 'flowmap_custom_nodes',
+};
 
 function generateId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -7,15 +14,42 @@ function generateId() {
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function readStorage(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (err) {
+    console.error(`Failed to read ${key} from localStorage:`, err);
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.error(`Failed to write ${key} to localStorage:`, err);
+    if (err?.name === 'QuotaExceededError') {
+      throw new Error(
+        'Browser localStorage quota exceeded. Export projects as JSON to free space.'
+      );
+    }
+    throw new Error('Failed to save data to browser localStorage.');
+  }
+}
+
 export const projectRepository = {
   async getAllProjects() {
-    const projects = await db.projects.orderBy('updatedAt').reverse().toArray();
-    return projects;
+    const projects = readStorage(STORAGE_KEYS.PROJECTS, []);
+    return [...projects].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   },
 
   async getProjectById(id) {
     if (!id) return null;
-    return await db.projects.get(id);
+    const projects = readStorage(STORAGE_KEYS.PROJECTS, []);
+    return projects.find((p) => p.id === id) || null;
   },
 
   async createProject({
@@ -36,21 +70,26 @@ export const projectRepository = {
       createdAt: now,
       updatedAt: now,
     };
-    await db.projects.add(project);
+    const projects = readStorage(STORAGE_KEYS.PROJECTS, []);
+    writeStorage(STORAGE_KEYS.PROJECTS, [project, ...projects]);
     return project;
   },
 
   async updateProject(id, updates) {
     if (!id) throw new Error('Project ID is required');
-    const existing = await db.projects.get(id);
-    if (!existing) throw new Error('Project not found');
+    const projects = readStorage(STORAGE_KEYS.PROJECTS, []);
+    const index = projects.findIndex((p) => p.id === id);
+    if (index === -1) throw new Error('Project not found');
+
     const updated = {
-      ...existing,
+      ...projects[index],
       ...updates,
       id,
       updatedAt: Date.now(),
     };
-    await db.projects.put(updated);
+    const nextProjects = [...projects];
+    nextProjects[index] = updated;
+    writeStorage(STORAGE_KEYS.PROJECTS, nextProjects);
     return updated;
   },
 
@@ -61,7 +100,7 @@ export const projectRepository = {
   },
 
   async duplicateProject(id) {
-    const existing = await db.projects.get(id);
+    const existing = await this.getProjectById(id);
     if (!existing) throw new Error('Project not found');
     return await this.createProject({
       name: `${existing.name} (Copy)`,
@@ -73,13 +112,17 @@ export const projectRepository = {
   },
 
   async deleteProject(id) {
-    await db.projects.delete(id);
+    const projects = readStorage(STORAGE_KEYS.PROJECTS, []);
+    writeStorage(
+      STORAGE_KEYS.PROJECTS,
+      projects.filter((p) => p.id !== id)
+    );
   },
 
   async getSettings() {
-    const stored = await db.settings.get('app-settings');
+    const stored = readStorage(STORAGE_KEYS.SETTINGS, null);
     if (!stored) {
-      await db.settings.put(DEFAULT_SETTINGS);
+      writeStorage(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
       return DEFAULT_SETTINGS;
     }
     return {
@@ -102,12 +145,13 @@ export const projectRepository = {
       ...newSettings,
       id: 'app-settings',
     };
-    await db.settings.put(merged);
+    writeStorage(STORAGE_KEYS.SETTINGS, merged);
     return merged;
   },
 
   async getCustomTemplates() {
-    return await db.templates.orderBy('createdAt').reverse().toArray();
+    const templates = readStorage(STORAGE_KEYS.TEMPLATES, []);
+    return [...templates].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   },
 
   async saveCustomTemplate({ name, description, nodes, edges }) {
@@ -120,11 +164,57 @@ export const projectRepository = {
       edges: JSON.parse(JSON.stringify(edges || [])),
       createdAt: Date.now(),
     };
-    await db.templates.add(tpl);
+    const templates = readStorage(STORAGE_KEYS.TEMPLATES, []);
+    writeStorage(STORAGE_KEYS.TEMPLATES, [tpl, ...templates]);
     return tpl;
   },
 
   async deleteCustomTemplate(id) {
-    await db.templates.delete(id);
+    const templates = readStorage(STORAGE_KEYS.TEMPLATES, []);
+    writeStorage(
+      STORAGE_KEYS.TEMPLATES,
+      templates.filter((t) => t.id !== id)
+    );
+  },
+
+  async getCustomNodes() {
+    const customNodes = readStorage(STORAGE_KEYS.CUSTOM_NODES, []);
+    return [...customNodes].sort(
+      (a, b) => (b.createdAt || 0) - (a.createdAt || 0)
+    );
+  },
+
+  async saveCustomNode({
+    label,
+    badgeLabel = 'Custom',
+    icon = 'Box',
+    defaultUrl = '',
+    description = '',
+    defaultColor = '#2563EB',
+  }) {
+    const customNode = {
+      id: `custom-node-${generateId()}`,
+      type: 'custom',
+      label: label.trim() || 'Custom Node',
+      badgeLabel: badgeLabel.trim() || 'Custom',
+      category: 'custom',
+      icon,
+      defaultTitle: label.trim() || 'Custom Node',
+      defaultUrl,
+      description,
+      defaultColor,
+      createdAt: Date.now(),
+    };
+    const customNodes = readStorage(STORAGE_KEYS.CUSTOM_NODES, []);
+    writeStorage(STORAGE_KEYS.CUSTOM_NODES, [customNode, ...customNodes]);
+    return customNode;
+  },
+
+  async deleteCustomNode(id) {
+    const customNodes = readStorage(STORAGE_KEYS.CUSTOM_NODES, []);
+    writeStorage(
+      STORAGE_KEYS.CUSTOM_NODES,
+      customNodes.filter((n) => n.id !== id)
+    );
   },
 };

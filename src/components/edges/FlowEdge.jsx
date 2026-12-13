@@ -26,10 +26,6 @@ function FlowEdgeComponent({
   const inputRef = useRef(null);
 
   useEffect(() => {
-    setDraft(data?.label || '');
-  }, [data?.label]);
-
-  useEffect(() => {
     if (editing) {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -83,7 +79,7 @@ function FlowEdgeComponent({
           refY="5"
           markerWidth="6"
           markerHeight="6"
-          orient="auto-start-reverse"
+          orient="auto"
         >
           <path d="M 0 1 L 10 5 L 0 9 z" fill={color} />
         </marker>
@@ -134,6 +130,7 @@ function FlowEdgeComponent({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                setDraft(data?.label || '');
                 setEditing(true);
               }}
               title="Click to edit label"

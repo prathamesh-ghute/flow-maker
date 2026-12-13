@@ -341,44 +341,52 @@ export function EditorToolbar({
 
           {moreOpen && (
             <div className="absolute right-0 mt-1.5 w-52 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1.5 z-30">
-              <button
-                type="button"
-                onClick={() =>
-                  updateEditorSettings({ showGrid: !editorSettings.showGrid })
-                }
-                className="w-full flex items-center justify-between px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                <span>Show Grid</span>
-                {editorSettings.showGrid && <Check className="w-3.5 h-3.5 text-blue-600" />}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  updateEditorSettings({
-                    showMiniMap: !editorSettings.showMiniMap,
-                  })
-                }
-                className="w-full flex items-center justify-between px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                <span>Show MiniMap</span>
-                {editorSettings.showMiniMap && (
-                  <Check className="w-3.5 h-3.5 text-blue-600" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  updateEditorSettings({
-                    snapToGrid: !editorSettings.snapToGrid,
-                  })
-                }
-                className="w-full flex items-center justify-between px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                <span>Snap to Grid</span>
-                {editorSettings.snapToGrid && (
-                  <Check className="w-3.5 h-3.5 text-blue-600" />
-                )}
-              </button>
+              {[
+                {
+                  label: 'Show Grid',
+                  enabled: Boolean(editorSettings.showGrid),
+                  onToggle: () =>
+                    updateEditorSettings({ showGrid: !editorSettings.showGrid }),
+                },
+                {
+                  label: 'Show MiniMap',
+                  enabled: Boolean(editorSettings.showMiniMap),
+                  onToggle: () =>
+                    updateEditorSettings({
+                      showMiniMap: !editorSettings.showMiniMap,
+                    }),
+                },
+                {
+                  label: 'Snap to Grid',
+                  enabled: Boolean(editorSettings.snapToGrid),
+                  onToggle: () =>
+                    updateEditorSettings({
+                      snapToGrid: !editorSettings.snapToGrid,
+                    }),
+                },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.onToggle}
+                  className="w-full flex items-center justify-between px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  <span>{item.label}</span>
+                  <span
+                    className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                      item.enabled
+                        ? 'bg-blue-600'
+                        : 'bg-slate-200 dark:bg-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+                        item.enabled ? 'translate-x-3.5' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </span>
+                </button>
+              ))}
               <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
               <button
                 type="button"
