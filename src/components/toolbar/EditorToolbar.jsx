@@ -84,7 +84,7 @@ export function EditorToolbar({
   }, []);
 
   return (
-    <header className="min-h-13 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 z-30">
+    <header className="min-h-13 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 z-50 relative">
       {/* Left: Back + Project Name + Save Status */}
       <div className="flex items-center gap-2 min-w-0">
         <Link
@@ -201,7 +201,7 @@ export function EditorToolbar({
           </button>
 
           {layoutOpen && (
-            <div className="absolute left-0 mt-1.5 w-44 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 z-30">
+            <div className="absolute left-0 mt-1.5 w-44 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 z-50">
               {[
                 { dir: 'TB', label: 'Top to Bottom' },
                 { dir: 'BT', label: 'Bottom to Top' },
@@ -268,7 +268,7 @@ export function EditorToolbar({
           </button>
 
           {exportOpen && (
-            <div className="absolute right-0 mt-1.5 w-48 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 z-30">
+            <div className="absolute right-0 mt-1.5 w-48 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 z-50">
               <button
                 type="button"
                 onClick={() => {
@@ -340,7 +340,7 @@ export function EditorToolbar({
           </button>
 
           {moreOpen && (
-            <div className="absolute right-0 mt-1.5 w-56 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1.5 z-30">
+            <div className="absolute right-0 mt-1.5 w-56 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1.5 z-50">
               {/* Mobile Search */}
               <div className="xl:hidden px-2.5 pb-1.5 mb-1 border-b border-slate-100 dark:border-slate-800">
                 <div className="relative">
